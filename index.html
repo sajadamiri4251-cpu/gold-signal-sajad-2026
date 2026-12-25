@@ -37,8 +37,8 @@ const fmt=n=>Number(n).toLocaleString('fa-IR',{maximumFractionDigits:0});
 function renderHistory(){let h=[];try{h=JSON.parse(localStorage.getItem('gs_history')||'[]')}catch{}$('historyCount').textContent=fmt(h.length);$('history').textContent=h.length?h.slice(0,8).map(x=>`${x.time} — ${x.signal} — ${fmt(x.price)} تومان`).join(' | '):'هنوز تصمیمی ثبت نشده است.'}
 async function refresh(){ $('refresh').disabled=true;$('connection').textContent='در حال بررسی';$('reason').textContent='در حال تلاش برای دریافت اطلاعات؛ تا دریافت داده معتبر سیگنال صادر نمی‌شود.';
 try{
- // اتصال امن پس از راه‌اندازی سرور در مسیر /api/prices قرار می‌گیرد.
- const r=await fetch('/api/prices',{cache:'no-store'}); if(!r.ok) throw new Error('پاسخ سرور: '+r.status);
+ 
+ const r=await fetch('https://proud-frog-edf7.sajadamiri4251.workers.dev/api/prices',{cache:'no-store'}); if(!r.ok) throw new Error('پاسخ سرور: '+r.status);
  const d=await r.json(); const p=d.prices||d;
  const gold=Number(p.gram18?.price??p.gram18); const usd=Number(p.usd?.price??p.usd);
  if(!Number.isFinite(gold)||!Number.isFinite(usd)) throw new Error('ساختار پاسخ قیمت قابل تشخیص نیست');
