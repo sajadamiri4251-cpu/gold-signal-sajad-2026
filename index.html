@@ -48,6 +48,9 @@ try{
  $('target').textContent='—';$('stop').textContent='—';
 }catch(e){$('connection').textContent='قطع اتصال';$('connection').className='pill error';$('reason').textContent='قیمت واقعی دریافت نشد: '+e.message;$('reason').className='notice error';}
 finally{$('refresh').disabled=false}}
-$('refresh').addEventListener('click',refresh);renderHistory();
+$('refresh').addEventListener('click',refresh);
+renderHistory();
+refresh();
+setInterval(refresh,5*60*1000);
 if('serviceWorker' in navigator) window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(()=>{}));
 </script></body></html>
