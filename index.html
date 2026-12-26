@@ -1,56 +1,182 @@
+
 <!doctype html>
 <html lang="fa" dir="rtl">
 <head>
-<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#0b0b0d"><meta name="description" content="Gold Signal - پایش و تحلیل بازار طلا">
-<link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon.svg">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0b0b0d">
+<meta name="description" content="Gold Signal - پایش و تحلیل بازار طلا">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg">
 <title>Gold Signal</title>
 <style>
 :root{color-scheme:dark;--bg:#09090b;--panel:#151518;--gold:#e8bd57;--muted:#a5a5ad;--line:#2a2a30;--green:#49c58a;--red:#ed7373}
-*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at top,#242016 0,#09090b 48%);color:#f6f3ea;font-family:Tahoma,Arial,sans-serif;min-height:100vh}
-main{max-width:620px;margin:auto;padding:22px 16px 40px}.top{display:flex;justify-content:space-between;align-items:center;margin-bottom:20px}.brand{font-size:23px;font-weight:800;letter-spacing:.4px;color:var(--gold)}.sub{font-size:11px;color:var(--muted);margin-top:5px}
+*{box-sizing:border-box}
+body{margin:0;background:radial-gradient(ellipse at top,#242016 0,#09090b 48%);color:#f6f3ea;font-family:Tahoma,Arial,sans-serif;min-height:100vh}
+main{max-width:620px;margin:auto;padding:22px 16px 40px}
+.top{display:flex;justify-content:space-between;align-items:center;margin-bottom:20px}
+.brand{font-size:23px;font-weight:800;letter-spacing:.4px;color:var(--gold)}
+.sub{font-size:11px;color:var(--muted);margin-top:5px}
 .pill{border:1px solid #6c5728;border-radius:99px;padding:7px 11px;color:var(--gold);font-size:11px}
 .card{background:linear-gradient(145deg,#19191d,#111114);border:1px solid var(--line);border-radius:18px;padding:17px;margin:12px 0;box-shadow:0 12px 30px #0005}
-.label{color:var(--muted);font-size:12px}.price{font-size:26px;font-weight:800;margin:9px 0;color:#fff}.unit{font-size:11px;color:var(--muted)}
-.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}.grid .card{margin:0}
-h2{font-size:15px;margin:0 0 14px;color:var(--gold)}.signal{font-size:23px;font-weight:bold;margin:8px 0}.wait{color:var(--gold)}
-.row{display:flex;justify-content:space-between;gap:10px;padding:9px 0;border-bottom:1px solid var(--line);font-size:12px}.row:last-child{border:0}.muted{color:var(--muted)}
+.label{color:var(--muted);font-size:12px}
+.price{font-size:26px;font-weight:800;margin:9px 0;color:#fff}
+.unit{font-size:11px;color:var(--muted)}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.grid .card{margin:0}
+h2{font-size:15px;margin:0 0 14px;color:var(--gold)}
+.signal{font-size:23px;font-weight:bold;margin:8px 0}
+.wait{color:var(--gold)}
+.row{display:flex;justify-content:space-between;gap:10px;padding:9px 0;border-bottom:1px solid var(--line);font-size:12px}
+.row:last-child{border:0}
+.muted{color:var(--muted)}
 button{width:100%;border:0;border-radius:13px;background:linear-gradient(90deg,#c99a38,#f0d27e);color:#17130a;font-weight:bold;font-size:14px;padding:14px;margin-top:12px;cursor:pointer}
-button:disabled{opacity:.6}.notice{font-size:11px;color:var(--muted);line-height:1.9;margin-top:12px}.error{color:var(--red)}.ok{color:var(--green)}
-footer{text-align:center;color:#777;font-size:11px;margin-top:22px}a{color:var(--gold)}
-</style></head>
-<body><main>
-<header class="top"><div><div class="brand">GOLD SIGNAL</div><div class="sub">پایش بازار طلا • نسخه اولیه قابل نصب</div></div><div class="pill" id="connection">بدون اتصال</div></header>
+button:disabled{opacity:.6}
+.notice{font-size:11px;color:var(--muted);line-height:1.9;margin-top:12px}
+.error{color:var(--red)}
+.ok{color:var(--green)}
+footer{text-align:center;color:#777;font-size:11px;margin-top:22px}
+a{color:var(--gold)}
+</style>
+</head>
+<body>
+<main>
+<header class="top">
+<div>
+<div class="brand">GOLD SIGNAL</div>
+<div class="sub">پایش بازار طلا • نسخه اولیه قابل نصب</div>
+</div>
+<div class="pill" id="connection">بدون اتصال</div>
+</header>
+
 <section class="grid">
-<div class="card"><div class="label">طلای ۱۸ عیار</div><div class="price" id="gold">—</div><div class="unit">تومان / هر گرم</div></div>
-<div class="card"><div class="label">دلار</div><div class="price" id="usd">—</div><div class="unit">تومان</div></div>
+<div class="card">
+<div class="label">طلای ۱۸ عیار</div>
+<div class="price" id="gold">—</div>
+<div class="unit">تومان / هر گرم</div>
+<div class="unit" id="goldChange">—</div>
+</div>
+<div class="card">
+<div class="label">دلار</div>
+<div class="price" id="usd">—</div>
+<div class="unit">تومان</div>
+<div class="unit" id="usdChange">—</div>
+</div>
 </section>
-<section class="card"><h2>تحلیل بازار</h2><div class="signal wait" id="signal">در انتظار دریافت داده واقعی</div><div class="notice" id="reason">برای جلوگیری از نمایش سیگنال ساختگی، تا زمان اتصال منبع قیمت، تحلیلی صادر نمی‌شود.</div>
-<div class="row"><span class="muted">حد سود</span><strong id="target">—</strong></div><div class="row"><span class="muted">حد ضرر</span><strong id="stop">—</strong></div><div class="row"><span class="muted">آخرین دریافت موفق</span><strong id="updated">—</strong></div><button id="refresh">تلاش برای دریافت قیمت</button></section>
-<section class="card"><h2>تاریخچه تصمیم‌ها</h2><div class="row"><span class="muted">تعداد تصمیم‌های ثبت‌شده</span><strong id="historyCount">۰</strong></div><div class="notice">در این نسخه اولیه، تاریخچه روی همین دستگاه ذخیره می‌شود. برای پایش خودکار هنگام بسته بودن برنامه، سرور زمان‌بندی‌شده لازم است.</div><div id="history" class="notice">هنوز تصمیمی ثبت نشده است.</div></section>
-<div class="notice">اتصال API هنوز پیکربندی نشده است. کلید محرمانه API را داخل این صفحه یا کد مرورگر وارد نکنید؛ باید از سمت سرور نگهداری شود. واحد نمایش قیمت‌ها در این صفحه تومان است.</div>
-<footer>منبع قیمت پس از اتصال: <a href="https://talasanj.info" target="_blank" rel="noopener">طلاسنج</a> • ابزار کمکی، نه توصیه قطعی سرمایه‌گذاری</footer>
+
+<section class="card">
+<h2>تحلیل بازار</h2>
+<div class="signal wait" id="signal">در انتظار دریافت داده واقعی</div>
+<div class="notice" id="reason">برای جلوگیری از نمایش سیگنال ساختگی، تا اعتبارسنجی شرایط بازار، سیگنال خرید یا فروش صادر نمی‌شود.</div>
+<div class="row"><span class="muted">وضعیت بازار</span><strong id="market">—</strong></div>
+<div class="row"><span class="muted">حد سود</span><strong id="target">—</strong></div>
+<div class="row"><span class="muted">حد ضرر</span><strong id="stop">—</strong></div>
+<div class="row"><span class="muted">آخرین بروزرسانی</span><strong id="updated">—</strong></div>
+<button id="refresh">بروزرسانی قیمت</button>
+</section>
+
+<section class="card">
+<h2>تاریخچه تصمیم‌ها</h2>
+<div class="row"><span class="muted">تعداد تصمیم‌های ثبت‌شده</span><strong id="historyCount">۰</strong></div>
+<div class="notice">تاریخچه قبلی روی همین دستگاه حفظ می‌شود.</div>
+<div id="history" class="notice">هنوز تصمیمی ثبت نشده است.</div>
+</section>
+
+<div class="notice">
+قیمت‌ها از طلاسنج دریافت می‌شوند. تا زمانی که منطق تحلیل معتبر پیاده‌سازی نشده، برنامه سیگنال خرید یا فروش صادر نمی‌کند.
+</div>
+
+<footer>
+منبع قیمت‌ها: <a href="https://talasanj.info" target="_blank" rel="noopener">طلاسنج</a>
+• ابزار کمکی، نه توصیه قطعی سرمایه‌گذاری
+</footer>
 </main>
+
 <script>
 const $=id=>document.getElementById(id);
 const fmt=n=>Number(n).toLocaleString('fa-IR',{maximumFractionDigits:0});
-function renderHistory(){let h=[];try{h=JSON.parse(localStorage.getItem('gs_history')||'[]')}catch{}$('historyCount').textContent=fmt(h.length);$('history').textContent=h.length?h.slice(0,8).map(x=>`${x.time} — ${x.signal} — ${fmt(x.price)} تومان`).join(' | '):'هنوز تصمیمی ثبت نشده است.'}
-async function refresh(){ $('refresh').disabled=true;$('connection').textContent='در حال بررسی';$('reason').textContent='در حال تلاش برای دریافت اطلاعات؛ تا دریافت داده معتبر سیگنال صادر نمی‌شود.';
-try{
- 
- const r=await fetch('https://proud-frog-edf7.sajadamiri4251.workers.dev/api/prices',{cache:'no-store'}); if(!r.ok) throw new Error('پاسخ سرور: '+r.status);
- const d=await r.json(); const p=d.prices||d;
- const gold=Number(p.gram18?.price??p.gram18); const usd=Number(p.usd?.price??p.usd);
- if(!Number.isFinite(gold)||!Number.isFinite(usd)) throw new Error('ساختار پاسخ قیمت قابل تشخیص نیست');
- // API طلاسنج ممکن است تومان یا ریال بدهد؛ تبدیل باید با قرارداد قطعی API تنظیم شود.
- $('gold').textContent=fmt(gold);$('usd').textContent=fmt(usd);$('connection').textContent='متصل';$('connection').className='pill ok';
- $('updated').textContent=new Date().toLocaleString('fa-IR');$('signal').textContent='صبر';$('reason').textContent='داده دریافت شد؛ تا اعتبارسنجی منطق تحلیل، سیگنال خرید یا فروش صادر نمی‌شود.';
- $('target').textContent='—';$('stop').textContent='—';
-}catch(e){$('connection').textContent='قطع اتصال';$('connection').className='pill error';$('reason').textContent='قیمت واقعی دریافت نشد: '+e.message;$('reason').className='notice error';}
-finally{$('refresh').disabled=false}}
+const api='https://proud-frog-edf7.sajadamiri4251.workers.dev/api/prices';
+
+function renderHistory(){
+ let h=[];
+ try{h=JSON.parse(localStorage.getItem('gs_history')||'[]')}catch(e){}
+ $('historyCount').textContent=fmt(h.length);
+ $('history').textContent=h.length
+ ?h.slice(0,8).map(x=>`${x.time||''} — ${x.signal||''} — ${fmt(x.price||0)} تومان`).join(' | ')
+ :'هنوز تصمیمی ثبت نشده است.';
+}
+
+function changeText(value){
+ if(!Number.isFinite(Number(value)))return '—';
+ const n=Number(value);
+ return (n>0?'+':'')+n.toLocaleString('fa-IR')+'٪ تغییر روزانه';
+}
+
+async function refresh(){
+ $('refresh').disabled=true;
+ $('connection').textContent='در حال بررسی';
+ $('connection').className='pill';
+ $('reason').textContent='در حال دریافت قیمت واقعی از طلاسنج...';
+
+ try{
+  const response=await fetch(api,{cache:'no-store'});
+  if(!response.ok)throw new Error('خطای سرور: '+response.status);
+
+  const data=await response.json();
+  const prices=data.prices;
+
+  if(!prices||!prices.gram18||!prices.usd)
+   throw new Error('اطلاعات قیمت کامل نیست');
+
+  const gold=Number(prices.gram18.price);
+  const usd=Number(prices.usd.price);
+
+  if(!Number.isFinite(gold)||!Number.isFinite(usd)||gold<=0||usd<=0)
+   throw new Error('قیمت دریافتی معتبر نیست');
+
+  $('gold').textContent=fmt(gold);
+  $('usd').textContent=fmt(usd);
+  $('goldChange').textContent=changeText(prices.gram18.change_pct);
+  $('usdChange').textContent=changeText(prices.usd.change_pct);
+
+  $('market').textContent=data.market_open===true?'باز':data.market_open===false?'بسته':'نامشخص';
+
+  $('connection').textContent='متصل';
+  $('connection').className='pill ok';
+
+  $('updated').textContent=data.updated_at
+   ?new Date(data.updated_at).toLocaleString('fa-IR')
+   :new Date().toLocaleString('fa-IR');
+
+  $('signal').textContent='انتظار (WAIT)';
+  $('signal').className='signal wait';
+  $('reason').className='notice';
+  $('reason').textContent='قیمت واقعی دریافت شد. تا تکمیل و اعتبارسنجی منطق تحلیل، پیشنهاد خرید یا فروش صادر نمی‌شود.';
+
+  $('target').textContent='—';
+  $('stop').textContent='—';
+
+ }catch(error){
+  $('connection').textContent='خطا در اتصال';
+  $('connection').className='pill error';
+  $('reason').className='notice error';
+  $('reason').textContent='قیمت واقعی دریافت نشد: '+error.message;
+  $('market').textContent='نامشخص';
+ }finally{
+  $('refresh').disabled=false;
+ }
+}
+
 $('refresh').addEventListener('click',refresh);
 renderHistory();
 refresh();
 setInterval(refresh,5*60*1000);
-if('serviceWorker' in navigator) window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(()=>{}));
-</script></body></html>
+
+if('serviceWorker' in navigator){
+ window.addEventListener('load',()=>{
+  navigator.serviceWorker.register('./sw.js').catch(()=>{});
+ });
+}
+</script>
+</body>
+</html>
