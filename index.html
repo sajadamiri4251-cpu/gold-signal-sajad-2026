@@ -34,7 +34,8 @@ button:disabled{opacity:.6}.secondary{background:#29251b;color:#f0d27e;border:1p
 </section>
 <section class="card">
 <h2>تحلیل بازار</h2><div class="signal wait" id="signal">در انتظار داده کافی</div>
-<div class="notice" id="reason">برای جلوگیری از سیگنال عجولانه، ابتدا باید حداقل ۲۰ نمونه قیمت واقعی جمع‌آوری شود.</div>
+<div class="notice" id="reason">برای تحلیل روند، ۴۰ نمونه قیمت واقعی با فاصله تقریبی ۵ دقیقه لازم است.</div>
+<div class="row"><span class="muted">امتیاز هم‌جهتی شاخص‌ها</span><strong id="score">—</strong></div>
 <div class="row"><span class="muted">وضعیت بازار</span><strong id="market">—</strong></div>
 <div class="row"><span class="muted">حد سود</span><strong id="target">—</strong></div>
 <div class="row"><span class="muted">حد ضرر</span><strong id="stop">—</strong></div>
@@ -47,15 +48,14 @@ button:disabled{opacity:.6}.secondary{background:#29251b;color:#f0d27e;border:1p
 <div class="stat"><span class="muted">انتظار</span><strong id="waits">۰</strong></div>
 </div><div class="row"><span class="muted">درصد موفقیت معاملات بسته‌شده</span><strong id="winrate">—</strong></div></section>
 <section class="card"><h2>تاریخچه تصمیم‌ها</h2><div class="row"><span class="muted">تعداد تصمیم‌های ثبت‌شده</span><strong id="historyCount">۰</strong></div><div id="history" class="notice">هنوز تصمیمی ثبت نشده است.</div></section>
-<div class="notice">منبع قیمت‌ها: <a href="https://talasanj.info" target="_blank" rel="noopener">طلاسنج</a>. تحلیل خودکار این نسخه آزمایشی و مبتنی بر میانگین قیمت‌های ثبت‌شده روی همین دستگاه است؛ سیگنال‌ها توصیه قطعی سرمایه‌گذاری نیستند.</div>
-<footer>Gold Signal • نسخه آزمایشی تحلیل روند</footer>
+<div class="notice">منبع قیمت‌ها: <a href="https://talasanj.info" target="_blank" rel="noopener">طلاسنج</a>. تحلیل این نسخه بر پایه داده‌های واقعی دریافتی و نمونه‌های ثبت‌شده روی همین دستگاه است؛ سیگنال‌ها توصیه قطعی سرمایه‌گذاری نیستند.</div>
+<footer>Gold Signal • موتور تحلیل چندشاخصی آزمایشی</footer>
 </main>
 <script>
 const $=id=>document.getElementById(id), api='https://proud-frog-edf7.sajadamiri4251.workers.dev/api/prices';
 const fmt=n=>Number(n).toLocaleString('fa-IR',{maximumFractionDigits:0});
 const read=(k,d)=>{try{return JSON.parse(localStorage.getItem(k)||JSON.stringify(d))}catch(e){return d}};
 const save=(k,v)=>localStorage.setItem(k,JSON.stringify(v));
-let latestGold=null;
 function getSamples(){return read('gs_samples_v2',[])}
 function getHistory(){return read('gs_history',[])}
 function renderHistory(){
@@ -68,6 +68,12 @@ function renderHistory(){
 function escapeHtml(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
 function changeText(v){if(!Number.isFinite(Number(v)))return '—';const n=Number(v);return(n>0?'+':'')+n.toLocaleString('fa-IR')+'٪ تغییر روزانه'}
 function avg(a){return a.reduce((s,x)=>s+x.price,0)/a.length}
+function clamp(n,min,max){return Math.max(min,Math.min(max,n))}
+function stddev(values){
+ if(values.length<2)return 0;
+ const mean=values.reduce((a,b)=>a+b,0)/values.length;
+ return Math.sqrt(values.reduce((a,b)=>a+(b-mean)**2,0)/(values.length-1));
+}
 function settleOpenTrades(price){
  const h=getHistory();let changed=false;
  for(const x of h){if(x.status!=='در جریان'||!x.entry||!x.target||!x.stop)continue;
@@ -82,25 +88,47 @@ async function localNotify(title,body){
  if(!('Notification'in window)||Notification.permission!=='granted')return;
  try{const reg=await navigator.serviceWorker.ready;await reg.showNotification(title,{body,icon:'./icon.svg',badge:'./icon.svg',tag:'gold-signal-'+Date.now()})}catch(e){}
 }
-function analyze(price,marketOpen){
- const samples=getSamples();if(!marketOpen)return {signal:'انتظار (WAIT)',reason:'بازار طبق داده منبع بسته است؛ سیگنال جدید صادر نمی‌شود.'};
- if(samples.length<20)return {signal:'انتظار (WAIT)',reason:`برای تحلیل روند به ۲۰ نمونه نیاز است؛ اکنون ${samples.length} نمونه ثبت شده. نمونه‌ها هر ۵ دقیقه ذخیره می‌شوند.`};
- const last=samples.slice(-20), short=avg(last.slice(-5)), long=avg(last.slice(-20));
- const older=samples.slice(-40,-20);if(older.length<20)return {signal:'انتظار (WAIT)',reason:'برای مقایسه روند کوتاه‌مدت و بلندمدت، نمونه‌های بیشتری لازم است.'};
- const previous=avg(older), momentum=(short/long-1)*100, trend=(long/previous-1)*100;
- if(momentum>0.18&&trend>0.08)return {signal:'خرید (BUY)',reason:'میانگین ۵ نمونه اخیر بالاتر از میانگین ۲۰ نمونه است و روند میانگین قبلی نیز صعودی است.'};
- if(momentum< -0.18&&trend< -0.08)return {signal:'فروش (SELL)',reason:'میانگین ۵ نمونه اخیر پایین‌تر از میانگین ۲۰ نمونه است و روند میانگین قبلی نیز نزولی است.'};
- return {signal:'انتظار (WAIT)',reason:'روندها هم‌جهت و به‌اندازه کافی قوی نیستند؛ از ورود عجولانه خودداری شده است.'};
+function analyze(price,marketOpen,metrics){
+ const samples=getSamples();
+ if(!marketOpen)return {signal:'انتظار (WAIT)',score:0,reason:'بازار طبق داده منبع بسته است؛ سیگنال جدید صادر نمی‌شود.'};
+ if(samples.length<40)return {signal:'انتظار (WAIT)',score:0,reason:`برای تحلیل روند به ۴۰ نمونه واقعی نیاز است؛ اکنون ${samples.length} نمونه ثبت شده. با باز ماندن برنامه، تقریباً هر ۵ دقیقه یک نمونه ذخیره می‌شود.`};
+ const usable=samples.filter(x=>Number.isFinite(Number(x.price))&&Number(x.price)>0);
+ if(usable.length<40)return {signal:'انتظار (WAIT)',score:0,reason:'نمونه‌های معتبر قیمت هنوز کافی نیستند.'};
+ const recent=usable.slice(-40), fast=avg(recent.slice(-5)), mid=avg(recent.slice(-20)), prior=avg(recent.slice(-40,-20));
+ const momentum=(fast/mid-1)*100, trend=(mid/prior-1)*100;
+ let score=0, parts=[];
+ if(momentum>0.06&&trend>0.08){score+=2;parts.push('روند نمونه‌های طلا صعودی (+۲)')}
+ else if(momentum< -0.06&&trend< -0.08){score-=2;parts.push('روند نمونه‌های طلا نزولی (−۲)')}
+ else parts.push('روند نمونه‌های طلا هنوز تأیید کامل ندارد (۰)');
+ const goldDay=Number(metrics.goldChange), usdDay=Number(metrics.usdChange), ounceDay=Number(metrics.ounceChange), premium=Number(metrics.premium);
+ if(Number.isFinite(goldDay)){if(goldDay>0.25){score++;parts.push('تغییر روزانه طلا مثبت (+۱)')}else if(goldDay< -0.25){score--;parts.push('تغییر روزانه طلا منفی (−۱)')}}
+ if(Number.isFinite(usdDay)){if(usdDay>0.15){score++;parts.push('جهت روزانه دلار مثبت (+۱)')}else if(usdDay< -0.15){score--;parts.push('جهت روزانه دلار منفی (−۱)')}}
+ if(metrics.ounceOpen!==false&&Number.isFinite(ounceDay)){if(ounceDay>0.10){score++;parts.push('اونس جهانی مثبت (+۱)')}else if(ounceDay< -0.10){score--;parts.push('اونس جهانی منفی (−۱)')}}
+ if(Number.isFinite(premium)){if(premium<=-1.5){score++;parts.push('قیمت جهانیِ مبنا تخفیف داخلی نشان می‌دهد (+۱)')}else if(premium>=2){score--;parts.push('فاصله مثبت با ارزش جهانی، ریسک قیمت‌گذاری بالا را نشان می‌دهد (−۱)')}}
+ let signal='انتظار (WAIT)';
+ if(score>=4)signal='خرید (BUY)';
+ else if(score<=-4)signal='فروش (SELL)';
+ const reason=parts.join('؛ ')+`؛ امتیاز نهایی ${score} از حدود ۶. `+(signal==='انتظار (WAIT)'?'شاخص‌ها برای ورود هم‌جهت و قوی نیستند.':'چند شاخص هم‌جهت شده‌اند؛ با این حال سیگنال تضمین سود نیست.');
+ return {signal,score,reason};
 }
-function recordDecision(result,price){
+function riskLevels(price){
+ const s=getSamples().filter(x=>Number.isFinite(Number(x.price))&&Number(x.price)>0).slice(-21);
+ const returns=[];
+ for(let i=1;i<s.length;i++)returns.push((s[i].price/s[i-1].price-1)*100);
+ const volatility=stddev(returns);
+ const stopPct=clamp(volatility*3,0.45,1.2), targetPct=stopPct*1.6;
+ return {stopPct,targetPct};
+}
+function recordDecision(result,price,levels){
  const h=getHistory(), last=h[0], signal=result.signal;
- if(last&&last.signal===signal&&last.status==='در جریان'&&signal!=='انتظار (WAIT)')return;
+ if(signal==='انتظار (WAIT)'&&last&&last.signal===signal&&Date.now()-new Date(last.time).getTime()<30*60*1000)return;
+ if(signal!=='انتظار (WAIT)'&&h.some(x=>x.signal===signal&&x.status==='در جریان'))return;
  if(last&&last.signal===signal&&last.price===price&&last.time&&Date.now()-new Date(last.time).getTime()<4*60*1000)return;
  let target=null,stop=null,status='در جریان';
- if(signal==='خرید (BUY)'){target=Math.round(price*1.015);stop=Math.round(price*0.99)}
- else if(signal==='فروش (SELL)'){target=Math.round(price*0.985);stop=Math.round(price*1.01)}
+ if(signal==='خرید (BUY)'){target=Math.round(price*(1+levels.targetPct/100));stop=Math.round(price*(1-levels.stopPct/100))}
+ else if(signal==='فروش (SELL)'){target=Math.round(price*(1-levels.targetPct/100));stop=Math.round(price*(1+levels.stopPct/100))}
  else status='انتظار';
- const item={id:Date.now(),time:new Date().toISOString(),signal,price,entry:signal==='انتظار (WAIT)'?null:price,target,stop,status,reason:result.reason};
+ const item={id:Date.now(),time:new Date().toISOString(),signal,price,entry:signal==='انتظار (WAIT)'?null:price,target,stop,status,reason:result.reason,score:result.score};
  h.unshift(item);save('gs_history',h.slice(0,300));renderHistory();
  if(signal!=='انتظار (WAIT)')localNotify('سیگنال '+signal,`قیمت ورود ${fmt(price)} تومان؛ حد سود ${fmt(target)}؛ حد ضرر ${fmt(stop)}`);
 }
@@ -108,23 +136,35 @@ async function refresh(){
  $('refresh').disabled=true;$('connection').textContent='در حال بررسی';$('reason').textContent='در حال دریافت قیمت واقعی از طلاسنج...';
  try{
   const r=await fetch(api,{cache:'no-store'});if(!r.ok)throw new Error('خطای سرور '+r.status);
-  const data=await r.json(),p=data.prices;if(!p?.gram18?.price||!p?.usd?.price)throw new Error('اطلاعات قیمت کامل نیست');
-  const gold=Number(p.gram18.price),usd=Number(p.usd.price);if(!Number.isFinite(gold)||!Number.isFinite(usd)||gold<=0||usd<=0)throw new Error('قیمت نامعتبر است');
-  latestGold=gold;$('gold').textContent=fmt(gold);$('usd').textContent=fmt(usd);$('goldChange').textContent=changeText(p.gram18.change_pct);$('usdChange').textContent=changeText(p.usd.change_pct);
+  const data=await r.json(),p=data.prices;
+  if(!p?.gram18?.price||!p?.usd?.price)throw new Error('اطلاعات قیمت کامل نیست');
+  const gold=Number(p.gram18.price),usd=Number(p.usd.price);
+  if(!Number.isFinite(gold)||!Number.isFinite(usd)||gold<=0||usd<=0)throw new Error('قیمت نامعتبر است');
+  $('gold').textContent=fmt(gold);$('usd').textContent=fmt(usd);$('goldChange').textContent=changeText(p.gram18.change_pct);$('usdChange').textContent=changeText(p.usd.change_pct);
   $('market').textContent=data.market_open===true?'باز':data.market_open===false?'بسته':'نامشخص';$('connection').textContent='متصل';$('connection').className='pill ok';
   $('updated').textContent=data.updated_at?new Date(data.updated_at).toLocaleString('fa-IR'):new Date().toLocaleString('fa-IR');
-  const samples=getSamples(),now=Date.now();if(!samples.length||now-samples[samples.length-1].ts>=4*60*1000){samples.push({ts:now,price:gold});save('gs_samples_v2',samples.slice(-1000))}
-  settleOpenTrades(gold);const result=analyze(gold,data.market_open===true);
+  const ounce=p.unce||p.ounce||{}, premiumValue=p.mazaneh_global?.premium_pct;
+  const metrics={goldChange:Number(p.gram18.change_pct),usdChange:Number(p.usd.change_pct),ounceChange:Number(ounce.change_pct),ounceOpen:ounce.market_open,premium:Number(premiumValue)};
+  const samples=getSamples(),now=Date.now(),last=samples[samples.length-1];
+  if(!last||now-Number(last.ts)>=4*60*1000){
+   samples.push({ts:now,price:gold,usd,ounce:Number(ounce.price)||null,premium:Number.isFinite(metrics.premium)?metrics.premium:null,goldChange:metrics.goldChange,usdChange:metrics.usdChange,ounceChange:metrics.ounceChange});
+   save('gs_samples_v2',samples.slice(-1000));
+  }
+  settleOpenTrades(gold);
+  const result=analyze(gold,data.market_open===true,metrics),levels=riskLevels(gold);
   $('signal').textContent=result.signal;$('signal').className='signal '+(result.signal.includes('خرید')?'buy':result.signal.includes('فروش')?'sell':'wait');
   $('reason').textContent=result.reason;$('reason').className='notice';
-  const active=result.signal!=='انتظار (WAIT)',target=active?(result.signal.includes('خرید')?gold*1.015:gold*.985):null,stop=active?(result.signal.includes('خرید')?gold*.99:gold*1.01):null;
+  $('score').textContent=String(result.score).replace('-', '−')+' از حدود ۶';
+  const active=result.signal!=='انتظار (WAIT)';
+  const target=active?(result.signal.includes('خرید')?gold*(1+levels.targetPct/100):gold*(1-levels.targetPct/100)):null;
+  const stop=active?(result.signal.includes('خرید')?gold*(1-levels.stopPct/100):gold*(1+levels.stopPct/100)):null;
   $('target').textContent=target?fmt(target)+' تومان':'—';$('stop').textContent=stop?fmt(stop)+' تومان':'—';
-  recordDecision(result,gold);renderHistory();
+  recordDecision(result,gold,levels);renderHistory();
  }catch(e){$('connection').textContent='خطا در اتصال';$('connection').className='pill error';$('reason').className='notice error';$('reason').textContent='قیمت تازه دریافت نشد: '+e.message+'؛ قیمت قبلی به‌عنوان قیمت تازه استفاده نمی‌شود.';$('market').textContent='نامشخص'}
  finally{$('refresh').disabled=false}
 }
 $('refresh').addEventListener('click',refresh);
-$('notify').addEventListener('click',async()=>{if(!('Notification'in window)){alert('مرورگر این دستگاه اعلان را پشتیبانی نمی‌کند.');return}const p=await Notification.requestPermission();$('notify').textContent=p==='granted'?'اعلان این دستگاه فعال شد': 'مجوز اعلان داده نشد';if(p==='granted')localNotify('Gold Signal','اعلان آزمایشی فعال شد.')});
+$('notify').addEventListener('click',async()=>{if(!('Notification'in window)){alert('مرورگر این دستگاه اعلان را پشتیبانی نمی‌کند.');return}const p=await Notification.requestPermission();$('notify').textContent=p==='granted'?'اعلان این دستگاه فعال شد':'مجوز اعلان داده نشد';if(p==='granted')localNotify('Gold Signal','اعلان آزمایشی فعال شد.')});
 renderHistory();refresh();setInterval(refresh,5*60*1000);
 if('serviceWorker'in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(()=>{}));
 </script></body></html>
