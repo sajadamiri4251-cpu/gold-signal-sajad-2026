@@ -1,1 +1,20 @@
-{"name":"Gold Signal","short_name":"Gold Signal","lang":"fa","dir":"rtl","start_url":"./","display":"standalone","background_color":"#09090b","theme_color":"#0b0b0d","icons":[{"src":"icon.svg","sizes":"any","type":"image/svg+xml","purpose":"any maskable"}]}
+{
+  "name": "Gold Signal",
+  "short_name": "Gold Signal",
+  "description": "پایش و تحلیل بازار طلا",
+  "lang": "fa",
+  "dir": "rtl",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#09090b",
+  "theme_color": "#0b0b0d",
+  "icons": [
+    {
+      "src": "./icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
