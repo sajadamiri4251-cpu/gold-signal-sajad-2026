@@ -1,0 +1,69 @@
+export function analyzeGold({ samples, marketOpen, metrics = {} }) {
+  if (!marketOpen) {
+    return {
+      signal: "WAIT",
+      score: 0,
+      reason: "بازار بسته است"
+    };
+  }
+
+  const valid = (samples || [])
+    .filter(x => Number.isFinite(Number(x.price)) && x.price > 0);
+
+  if (valid.length < 40) {
+    return {
+      signal: "WAIT",
+      score: 0,
+      reason: `داده کافی نیست؛ ${valid.length} از 40 نمونه`
+    };
+  }
+
+  const recent = valid.slice(-40);
+  const avg = arr =>
+    arr.reduce((sum, x) => sum + Number(x.price), 0) / arr.length;
+
+  const fast = avg(recent.slice(-5));
+  const mid = avg(recent.slice(-20));
+  const prior = avg(recent.slice(-40, -20));
+
+  let score = 0;
+  const reasons = [];
+
+  const momentum = (fast / mid - 1) * 100;
+  const trend = (mid / prior - 1) * 100;
+
+  if (momentum > 0.06 && trend > 0.08) {
+    score += 2;
+    reasons.push("روند صعودی طلا");
+  } else if (momentum < -0.06 && trend < -0.08) {
+    score -= 2;
+    reasons.push("روند نزولی طلا");
+  }
+
+  const gold = Number(metrics.goldChange);
+  const usd = Number(metrics.usdChange);
+
+  if (Number.isFinite(gold)) {
+    if (gold > 0.25) score++;
+    else if (gold < -0.25) score--;
+  }
+
+  if (Number.isFinite(usd)) {
+    if (usd > 0.15) score++;
+    else if (usd < -0.15) score--;
+  }
+
+  const signal =
+    score >= 3 ? "BUY" :
+    score <= -3 ? "SELL" :
+    "WAIT";
+
+  return {
+    signal,
+    score,
+    reason: reasons.join("، ") || "شاخص‌ها هم‌جهت نیستند",
+    samples: valid.length,
+    price: Number(recent[recent.length - 1].price),
+    timestamp: new Date().toISOString()
+  };
+}
