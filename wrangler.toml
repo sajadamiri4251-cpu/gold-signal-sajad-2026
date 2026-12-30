@@ -5,3 +5,7 @@ compatibility_date = "2026-12-28"
 [assets]
 directory = "./"
 not_found_handling = "single-page-application"
+[[d1_databases]]
+binding = "DB"
+database_name = "nova-862e19-db"
+database_id = "71a7d515-2af5-4f2b-8c24-b9f3ff1cb55f"
