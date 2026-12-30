@@ -1,3 +1,4 @@
+
 function analyze(samples, marketOpen, metrics = {}) {
   if (!marketOpen) {
     return { signal: "WAIT", score: 0, reason: "بازار بسته است" };
@@ -121,5 +122,15 @@ export default {
     }
 
     return new Response("Gold Signal API is running");
+  },
+
+  async scheduled(event, env, ctx) {
+    const response = await fetch("https://talasanj.info/api/v1/prices");
+
+    if (!response.ok) {
+      throw new Error("خطا در دریافت قیمت");
+    }
+
+    await response.json();
   }
 };
