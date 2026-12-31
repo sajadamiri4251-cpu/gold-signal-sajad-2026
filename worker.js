@@ -1,7 +1,12 @@
 
 function analyze(samples, marketOpen, metrics = {}) {
   if (!marketOpen) {
-    return { signal: "WAIT", score: 0, reason: "بازار بسته است" };
+    return {
+      signal: "WAIT",
+      score: 0,
+      reason: "بازار بسته است",
+      samples: samples.length
+    };
   }
 
   const valid = (samples || []).filter(
@@ -12,12 +17,14 @@ function analyze(samples, marketOpen, metrics = {}) {
     return {
       signal: "WAIT",
       score: 0,
-      reason: `داده کافی نیست: ${valid.length} از 40 نمونه`
+      reason: `داده کافی نیست: ${valid.length} از 40 نمونه`,
+      samples: valid.length
     };
   }
 
   const data = valid.slice(-40);
-  const avg = a => a.reduce((s, x) => s + Number(x.price), 0) / a.length;
+  const avg = a =>
+    a.reduce((s, x) => s + Number(x.price), 0) / a.length;
 
   const fast = avg(data.slice(-5));
   const mid = avg(data.slice(-20));
@@ -59,6 +66,58 @@ function analyze(samples, marketOpen, metrics = {}) {
   };
 }
 
+function numberOrNull(value) {
+  if (value === null || value === undefined || value === "") {
+    return null;
+  }
+
+  const n = Number(value);
+  return Number.isFinite(n) ? n : null;
+}
+
+async function getPrices() {
+  const response = await fetch(
+    "https://talasanj.info/api/v1/prices",
+    { headers: { "Accept": "application/json" } }
+  );
+
+  if (!response.ok) {
+    throw new Error("خطا در دریافت قیمت واقعی");
+  }
+
+  const data = await response.json();
+  const prices = data?.prices;
+
+  const gold = numberOrNull(prices?.gram18?.price);
+  const usd = numberOrNull(prices?.usd?.price);
+
+  if (gold === null || gold <= 0 || usd === null || usd <= 0) {
+    throw new Error("قیمت دریافتی معتبر نیست");
+  }
+
+  return {
+    data,
+    gold,
+    usd,
+    goldChange: numberOrNull(prices?.gram18?.change),
+    usdChange: numberOrNull(prices?.usd?.change)
+  };
+}
+
+async function saveMarketSample(db, sample) {
+  await db.prepare(`
+    INSERT INTO market_samples
+    (timestamp, gold_price, usd_price, gold_change, usd_change)
+    VALUES (?, ?, ?, ?, ?)
+  `).bind(
+    new Date().toISOString(),
+    sample.gold,
+    sample.usd,
+    sample.goldChange,
+    sample.usdChange
+  ).run();
+}
+
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
@@ -77,17 +136,9 @@ export default {
 
     if (url.pathname === "/api/prices") {
       try {
-        const r = await fetch("https://talasanj.info/api/v1/prices");
-        if (!r.ok) throw new Error("Price API error");
-
-        const data = await r.json();
-
-        if (!data?.prices?.gram18?.price || !data?.prices?.usd?.price) {
-          throw new Error("Incomplete prices");
-        }
-
-        return Response.json(data, { headers });
-      } catch (e) {
+        const result = await getPrices();
+        return Response.json(result.data, { headers });
+      } catch (error) {
         return Response.json(
           { error: "خطا در دریافت قیمت واقعی" },
           { status: 502, headers }
@@ -97,26 +148,60 @@ export default {
 
     if (url.pathname === "/api/analyze" && request.method === "POST") {
       try {
-        const body = await request.json();
-
-        if (!Array.isArray(body.samples) || body.samples.length > 1000) {
-          return Response.json(
-            { error: "نمونه‌های قیمت نامعتبر هستند" },
-            { status: 400, headers }
-          );
+        if (!env.DB) {
+          throw new Error("اتصال D1 با نام DB پیدا نشد");
         }
 
-        const result = analyze(
-          body.samples,
+        const body = await request.json();
+
+        const result = await env.DB.prepare(`
+          SELECT gold_price AS price,
+                 gold_change,
+                 usd_change
+          FROM market_samples
+          ORDER BY id DESC
+          LIMIT 40
+        `).all();
+
+        const samples = (result.results || []).reverse();
+
+        const latest = samples[samples.length - 1];
+
+        const metrics = latest ? {
+          goldChange: latest.gold_change,
+          usdChange: latest.usd_change
+        } : {};
+
+        const analysis = analyze(
+          samples,
           body.marketOpen === true,
-          body.metrics || {}
+          metrics
         );
 
-        return Response.json(result, { headers });
-      } catch (e) {
+        return Response.json(analysis, { headers });
+
+      } catch (error) {
         return Response.json(
           { error: "خطا در تحلیل اطلاعات" },
-          { status: 400, headers }
+          { status: 500, headers }
+        );
+      }
+    }
+
+    if (url.pathname === "/api/status") {
+      try {
+        const result = await env.DB.prepare(
+          "SELECT COUNT(*) AS total FROM market_samples"
+        ).first();
+
+        return Response.json({
+          connected: true,
+          samples: result.total
+        }, { headers });
+      } catch (error) {
+        return Response.json(
+          { connected: false, error: "خطا در اتصال پایگاه داده" },
+          { status: 500, headers }
         );
       }
     }
@@ -125,12 +210,11 @@ export default {
   },
 
   async scheduled(event, env, ctx) {
-    const response = await fetch("https://talasanj.info/api/v1/prices");
-
-    if (!response.ok) {
-      throw new Error("خطا در دریافت قیمت");
+    if (!env.DB) {
+      throw new Error("اتصال D1 با نام DB پیدا نشد");
     }
 
-    await response.json();
+    const sample = await getPrices();
+    await saveMarketSample(env.DB, sample);
   }
 };
